@@ -1,0 +1,197 @@
+<style>
+    #map {
+        height: 600px;
+        width: 100%;
+        border-radius: 5px;
+        border: 2px solid #ddd;
+    }
+    
+    .map-container {
+        position: relative;
+        margin-bottom: 20px;
+    }
+    
+    .info-box {
+        padding: 15px;
+        background: white;
+        border-radius: 5px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 15px;
+    }
+    
+    .info-box h4 {
+        margin: 0 0 10px 0;
+        color: #333;
+    }
+    
+    .stat-item {
+        display: inline-block;
+        margin-right: 20px;
+        padding: 10px 15px;
+        background: #f8f9fa;
+        border-radius: 4px;
+    }
+    
+    .stat-item strong {
+        color: #007bff;
+        font-size: 18px;
+    }
+    
+    .legend {
+        position: absolute;
+        bottom: 30px;
+        right: 10px;
+        background: white;
+        padding: 10px;
+        border-radius: 5px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        z-index: 1000;
+    }
+    
+    .legend-item {
+        margin: 5px 0;
+        font-size: 12px;
+    }
+    
+    .legend-color {
+        display: inline-block;
+        width: 20px;
+        height: 15px;
+        margin-right: 5px;
+        border: 1px solid #333;
+    }
+    
+    .control-panel {
+        background: white;
+        padding: 15px;
+        border-radius: 5px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 15px;
+    }
+    
+    .btn-group {
+        margin-right: 10px;
+    }
+</style>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" 
+      integrity="sha512-xodZBNTC5n17Xt2atTPuE1HxjVMSvLVW9ocqUKLsCC5CXdbqCmblAshOMAS6/keqq/sMZMZ19scR4PsZChSR7A==" 
+      crossorigin=""/>
+
+<div class="{{module_id_class}}">
+    <div class="box box-primary">
+        <div class="box-primary box">
+            <div class="box box-primary pad">
+                
+                <!-- Widget ID -->
+                <div class="jarviswidget jarviswidget2 jarviswidget-color-blueDark" id="wid-id-1" data-widget-editbutton="false">
+
+                    <header class="">
+                        <span class="widget-icon"> <i class="fa fa-map"></i> </span>
+                        <h2>Peta Polygon Kecamatan & Kalurahan Kabupaten Sleman</h2>
+                    </header>
+
+                    <!-- widget div-->
+                    <div>
+                        <!-- widget content -->
+                        <div class="widget-body">
+                            
+                            <!-- Info Box -->
+                            <div class="info-box">
+                                <h4><i class="fa fa-info-circle"></i> Informasi Wilayah</h4>
+                                <div class="stat-item">
+                                    <span>Total Kecamatan: </span>
+                                    <strong id="totalKecamatan">-</strong>
+                                </div>
+                                <div class="stat-item">
+                                    <span>Total Kalurahan: </span>
+                                    <strong id="totalKalurahan">-</strong>
+                                </div>
+                            </div>
+
+                            <!-- Control Panel -->
+                            <div class="control-panel">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <label>Pilih Layer:</label>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-primary btn-layer active" data-layer="kecamatan">
+                                                <i class="fa fa-map-marker"></i> Kecamatan
+                                            </button>
+                                            <button type="button" class="btn btn-default btn-layer" data-layer="kalurahan">
+                                                <i class="fa fa-map-pin"></i> Kalurahan
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-4" id="filterKecamatan" style="display: none;">
+                                        <label>Filter Kecamatan:</label>
+                                        <select id="selectKecamatan" class="form-control">
+                                            <option value="">-- Semua Kecamatan --</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="col-md-3">
+                                        <label>&nbsp;</label>
+                                        <div>
+                                            <button type="button" class="btn btn-success btn-refresh">
+                                                <i class="fa fa-refresh"></i> Refresh Peta
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Map Container -->
+                            <div class="map-container">
+                                <div id="map"></div>
+                                
+                                <!-- Legend -->
+                                <!-- <div class="legend">
+                                    <h5 style="margin: 0 0 10px 0; font-weight: bold;">Legenda</h5>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background: #4CAF50;"></span>
+                                        <span>Kecamatan</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background: #2196F3;"></span>
+                                        <span>Kalurahan</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background: #FFC107;"></span>
+                                        <span>Area Terpilih</span>
+                                    </div>
+                                </div> -->
+                            </div>
+
+                            <!-- Info Panel -->
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="alert alert-info">
+                                        <i class="fa fa-lightbulb-o"></i> 
+                                        <strong>Petunjuk:</strong> 
+                                        Klik pada polygon untuk melihat informasi detail wilayah. 
+                                        Data polygon diambil dari database Kecamatan dan Kalurahan.
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                        <!-- end widget content -->
+
+                    </div>
+                    <!-- end widget div -->
+
+                </div>
+                <!-- end widget -->
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"
+        integrity="sha512-XQoYMqMTK8LvdxXYG3nZ448hOEQiglfqkJs1NOQV44cWnUrBc8PkAOcXy20w0vlaXaVUearIOBhiXZ5V3ynxwA=="
+        crossorigin=""></script>

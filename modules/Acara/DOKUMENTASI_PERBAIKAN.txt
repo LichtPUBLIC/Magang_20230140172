@@ -1,0 +1,607 @@
+================================================================================
+DOKUMENTASI PERBAIKAN MODULE ACARA
+================================================================================
+Tanggal: 9 Februari 2026
+Module: Acara (Event Management System)
+Path: d:\data\laragon\www\subdomain\modules\Acara\
+================================================================================
+
+1. KASUS UTAMA
+--------------------------------------------------------------------------------
+User ingin menggabungkan fitur dari folder Acara2 ke dalam folder Acara dengan 
+mempertahankan tampilan tabel DataTables yang lebih baik (pagination, export 
+PDF/Excel/Print, tombol refresh) sambil menambahkan fitur-fitur penting dari 
+Acara2 seperti:
+- Entry acara dengan wizard modal (2 tab: Acara dan Peserta)
+- Filter berdasarkan Ruang dan Nama Acara
+- Validasi ketersediaan ruangan
+- Manajemen undangan/peserta dengan jsGrid
+
+
+2. PERMASALAHAN YANG DITEMUKAN
+--------------------------------------------------------------------------------
+
+PERMASALAHAN 1: Error PHP - Method tidak ditemukan
+---------------------------------------------------
+Error Message:
+  Fatal error: Call to undefined method Os::getUserKodeUnit() in
+  D:\data\laragon\www\subdomain\modules\Acara\Acara.php:407
+
+Lokasi Error:
+  - Line 407: $kode_unit_kerja = $os->getUserKodeUnit();
+  - Line 431: $kode_unit_kerja = $os->getUserKodeUnit();
+  - Total 6 lokasi di Acara.php (lines 46, 126, 150, 281, 407, 431)
+
+Penyebab:
+  - File class.os.php yang digunakan tidak memiliki method getUserKodeUnit()
+  - Method tersebut hanya ada di class.os2.php (versi alternatif)
+  - Acara.php yang telah diupdate menggunakan method dari class.os2.php
+  - Terjadi desinkronisasi antara file yang digunakan dengan file referensi
+
+
+PERMASALAHAN 2: JavaScript Error - Octal Literals
+---------------------------------------------------
+Error Message:
+  Octal literals are not allowed. Use the parseInt function to convert 
+  a string to a number.
+
+Lokasi Error:
+  - Acara.js line 347: new Date(1111, 01, 01, x[0], x[1], 00, 00)
+  - Acara.js line 348: new Date(1111, 01, 01, y[0], y[1], 00, 00)
+  - Acara.js line 431: new Date(1111, 01, 01, x[0], x[1], 00, 00)
+  - Acara.js line 432: new Date(1111, 01, 01, y[0], y[1], 00, 00)
+
+Penyebab:
+  - Angka dengan awalan 0 seperti 01, 00 dianggap sebagai octal literal
+  - Di JavaScript strict mode, octal literals tidak diperbolehkan
+  - VSCode/ESLint mendeteksi ini sebagai error
+  - Error terjadi pada fungsi validasi dan save button handler
+
+
+PERMASALAHAN 3: SQL Error - Kolom tidak ditemukan di tabel
+-----------------------------------------------------------
+Error Message:
+  Hasil Query kosong atau tidak ada
+
+Lokasi Error:
+  - Acara.php PUBLIC_ruang2List() line ~410
+  - Dropdown Gedung dan Ruang kosong
+
+Penyebab:
+  - Query di PUBLIC_ruang2List() menggunakan filter "kode_unit_kerja" 
+  - WHERE clause: "AND kode_unit_kerja=$kode_unit_kerja"
+  - Kolom kode_unit_kerja TIDAK ADA di tabel reff_ruang
+  - Kolom kode_unit_kerja hanya ada di tabel reff_gedung
+  - Query menghasilkan SQL error sehingga tidak return data
+  - Menyebabkan dropdown Ruang dan Gedung kosong
+
+
+PERMASALAHAN 4: JavaScript Error - Timepicker plugin not loaded
+----------------------------------------------------------------
+Error Message:
+  Uncaught TypeError: $(...).timepicker is not a function
+  at initTimepicker (Acara.js:226)
+  at Acara.js:143:25
+
+Lokasi Error:
+  - Acara.js line 226: $(".timepicker").timepicker({
+
+Penyebab:
+  - Plugin bootstrap-timepicker belum loaded saat fungsi dipanggil
+  - Tidak ada pengecekan apakah plugin timepicker tersedia
+  - Dependency loading timing issue
+  - Plugin mungkin loaded terlambat atau tidak di-include
+
+
+3. SOLUSI YANG DITERAPKAN
+--------------------------------------------------------------------------------
+
+SOLUSI 1: Menambahkan getUserKodeUnit() ke class.os.php
+--------------------------------------------------------
+File: d:\data\laragon\www\subdomain\lib\server\class.os.php
+
+Penjelasan:
+  Menambahkan method getUserKodeUnit() yang dikopi dari class.os2.php dengan
+  penyesuaian untuk null safety (mengikuti pola yang ada di class.os.php)
+
+Implementasi:
+  Method ditambahkan setelah getUserUnit() dan sebelum getUserData()
+  Menggunakan pattern yang sama dengan method lain: query database, fetch,
+  return dengan null check
+
+
+SOLUSI 2: Mengganti Octal Literals dengan Integer Literals
+-----------------------------------------------------------
+File: d:\data\laragon\www\subdomain\modules\Acara\Acara.js
+
+Penjelasan:
+  Mengganti angka dengan awalan 0 (01, 00) menjadi integer biasa (1, 0)
+  Perubahan dilakukan pada 2 lokasi (validasi dan save button handlers)
+
+Implementasi:
+  - Octal 01 → Integer 1 (untuk parameter month)
+  - Octal 00 → Integer 0 (untuk parameter seconds dan milliseconds)
+
+
+SOLUSI 3: Memperbaiki Query SQL di PUBLIC_ruang2List()
+-------------------------------------------------------
+File: d:\data\laragon\www\subdomain\modules\Acara\Acara.php
+
+Penjelasan:
+  Mengubah filter WHERE clause agar menggunakan alias tabel yang benar
+  Filter kode_unit_kerja harus diterapkan ke tabel reff_gedung (alias b)
+  bukan ke reff_ruang (alias a)
+
+Implementasi:
+  SEBELUM: WHERE kode_unit_kerja=$kode_unit_kerja
+  SESUDAH: WHERE b.kode_unit_kerja='$kode_unit_kerja'
+  
+  Tambahan:
+  - Menambahkan quote pada nilai kode_unit_kerja untuk keamanan SQL
+  - Menambahkan ORDER BY untuk sort hasil
+  - Menambahkan alias kolom untuk clarity
+
+
+SOLUSI 4: Memperbaiki Query SQL di PUBLIC_gedungList()
+-------------------------------------------------------
+File: d:\data\laragon\www\subdomain\modules\Acara\Acara.php
+
+Penjelasan:
+  Menambahkan quote pada filter kode_unit_kerja untuk keamanan SQL
+  Menambahkan ORDER BY untuk sort hasil
+
+Implementasi:
+  SEBELUM: WHERE kode_unit_kerja=$kode_unit_kerja
+  SESUDAH: WHERE kode_unit_kerja='$kode_unit_kerja'
+  
+  Tambahan:
+  - ORDER BY nama_gedung untuk sort alphabetically
+
+
+SOLUSI 5: Menambahkan Plugin Checking di Timepicker & Datepicker
+-----------------------------------------------------------------
+File: d:\data\laragon\www\subdomain\modules\Acara\Acara.js
+
+Penjelasan:
+  Menambahkan pengecekan apakah jQuery plugin tersedia sebelum dipanggil
+  Menambahkan console.warn untuk debugging jika plugin tidak loaded
+
+Implementasi:
+  - Check: typeof $.fn.timepicker !== 'undefined'
+  - Check: typeof $.fn.datepicker !== 'undefined'
+  - Console warning jika plugin tidak tersedia
+  - Mencegah error "is not a function"
+
+
+4. KODE PERUBAHAN
+--------------------------------------------------------------------------------
+
+PERUBAHAN 1: class.os.php
+--------------------------
+Lokasi: d:\data\laragon\www\subdomain\lib\server\class.os.php
+Baris: Setelah line ~120 (setelah getUserUnit method)
+
+KODE DITAMBAHKAN:
+```php
+    function getUserKodeUnit() {
+        $user_id = $this->getUserLogin();
+        $sql = "SELECT kode_unit_kerja from user_has_unit where user_id='$user_id'";
+        $stmt = $this->dbh->query($sql);
+        if ($stmt) {
+            $data = $stmt->fetch();
+            return $data ? current($data) : null;
+        }
+        return null;
+    }
+```
+
+Penjelasan:
+  - Method mengambil kode unit kerja dari tabel user_has_unit
+  - Menggunakan user_id yang sedang login
+  - Return null jika data tidak ditemukan (null safety)
+  - Pattern konsisten dengan method getUserUnit() yang sudah ada
+
+
+PERUBAHAN 2: Acara.js (Save Button Handler)
+--------------------------------------------
+Lokasi: d:\data\laragon\www\subdomain\modules\Acara\Acara.js
+Baris: ~347-348
+
+KODE SEBELUM:
+```javascript
+        var x = jam_mulai.split(":");
+        var y = jam_selesai.split(":");
+        var d = new Date(1111, 01, 01, x[0], x[1], 00, 00);
+        var e = new Date(1111, 01, 01, y[0], y[1], 00, 00);
+```
+
+KODE SESUDAH:
+```javascript
+        var x = jam_mulai.split(":");
+        var y = jam_selesai.split(":");
+        var d = new Date(1111, 1, 1, x[0], x[1], 0, 0);
+        var e = new Date(1111, 1, 1, y[0], y[1], 0, 0);
+```
+
+Penjelasan:
+  - Mengganti 01 → 1 (month parameter)
+  - Mengganti 00 → 0 (seconds dan milliseconds parameter)
+  - Tidak mengubah logika, hanya format penulisan angka
+  - Menghilangkan error "Octal literals are not allowed"
+
+
+PERUBAHAN 3: Acara.js (Validasi Button Handler)
+------------------------------------------------
+Lokasi: d:\data\laragon\www\subdomain\modules\Acara\Acara.js
+Baris: ~431-432
+
+KODE SEBELUM:
+```javascript
+        var x = jam_mulai.split(":");
+        var y = jam_selesai.split(":");
+        var d = new Date(1111, 01, 01, x[0], x[1], 00, 00);
+        var e = new Date(1111, 01, 01, y[0], y[1], 00, 00);
+```
+
+KODE SESUDAH:
+```javascript
+        var x = jam_mulai.split(":");
+        var y = jam_selesai.split(":");
+        var d = new Date(1111, 1, 1, x[0], x[1], 0, 0);
+        var e = new Date(1111, 1, 1, y[0], y[1], 0, 0);
+```
+
+Penjelasan:
+  - Sama dengan perubahan di save button handler
+  - Memastikan konsistensi di seluruh kode
+  - Kedua fungsi (validasi dan save) menggunakan format yang sama
+
+
+PERUBAHAN 4: Acara.php (PUBLIC_ruang2List Query)
+-------------------------------------------------
+Lokasi: d:\data\laragon\www\subdomain\modules\Acara\Acara.php
+Baris: ~400-423
+
+KODE SEBELUM:
+```php
+        $where='WHERE 1=1 ';
+    
+        if ($kode_unit_kerja!= NULL){
+            $where.=" AND kode_unit_kerja=$kode_unit_kerja ";
+        }
+        $sql  = "SELECT * FROM reff_ruang a 
+                    left join reff_gedung b 
+                        on a.id_gedung = b.id_gedung 
+                        $where ";
+```
+
+KODE SESUDAH:
+```php
+        $where='WHERE 1=1 ';
+    
+        if ($kode_unit_kerja!= NULL){
+            $where.=" AND b.kode_unit_kerja='$kode_unit_kerja' ";
+        }
+        $sql  = "SELECT a.*, b.nama_gedung FROM reff_ruang a 
+                    LEFT JOIN reff_gedung b 
+                        ON a.id_gedung = b.id_gedung 
+                        $where 
+                    ORDER BY b.nama_gedung, a.nama_ruang";
+```
+
+Penjelasan:
+  - Menambahkan alias 'b.' pada kode_unit_kerja (karena kolom ada di reff_gedung)
+  - Menambahkan quote pada nilai untuk SQL safety
+  - Menambahkan kolom spesifik di SELECT (a.*, b.nama_gedung)
+  - Menambahkan ORDER BY untuk sort
+  - UPPERCASE untuk SQL keywords (best practice)
+
+
+PERUBAHAN 5: Acara.php (PUBLIC_gedungList Query)
+-------------------------------------------------
+Lokasi: d:\data\laragon\www\subdomain\modules\Acara\Acara.php
+Baris: ~425-445
+
+KODE SEBELUM:
+```php
+        $where='WHERE 1=1 ';
+        
+        if ($kode_unit_kerja!= NULL){
+            $where.=" AND kode_unit_kerja=$kode_unit_kerja ";
+        }
+
+        $sql  = "SELECT * FROM reff_gedung $where";
+```
+
+KODE SESUDAH:
+```php
+        $where='WHERE 1=1 ';
+        
+        if ($kode_unit_kerja!= NULL){
+            $where.=" AND kode_unit_kerja='$kode_unit_kerja' ";
+        }
+
+        $sql  = "SELECT * FROM reff_gedung $where ORDER BY nama_gedung";
+```
+
+Penjelasan:
+  - Menambahkan quote pada nilai kode_unit_kerja
+  - Menambahkan ORDER BY nama_gedung
+  - SQL Injection prevention dengan quoted values
+
+
+PERUBAHAN 6: Acara.js (initTimepicker Function)
+-----------------------------------------------
+Lokasi: d:\data\laragon\www\subdomain\modules\Acara\Acara.js
+Baris: ~224-241
+
+KODE SEBELUM:
+```javascript
+    function initTimepicker() {
+        if ($(".timepicker").length > 0) {
+            $(".timepicker").timepicker({
+                minuteStep: 15,
+                showInputs: false,
+                use24hours: true,
+                format: 'HH:mm',
+                template: 'dropdown',
+                showMeridian: false
+            }).on('show.timepicker', function(e) {
+                // event handler...
+            });
+        }
+    }
+```
+
+KODE SESUDAH:
+```javascript
+    function initTimepicker() {
+        if ($(".timepicker").length > 0 && typeof $.fn.timepicker !== 'undefined') {
+            $(".timepicker").timepicker({
+                minuteStep: 15,
+                showInputs: false,
+                use24hours: true,
+                format: 'HH:mm',
+                template: 'dropdown',
+                showMeridian: false
+            }).on('show.timepicker', function(e) {
+                // event handler...
+            });
+        } else if (typeof $.fn.timepicker === 'undefined') {
+            console.warn('Bootstrap Timepicker plugin is not loaded. Please include bootstrap-timepicker.js');
+        }
+    }
+```
+
+Penjelasan:
+  - Menambahkan check: typeof $.fn.timepicker !== 'undefined'
+  - Menambahkan else clause dengan console.warn untuk debugging
+  - Mencegah error jika plugin belum loaded
+  - Memberikan informasi ke developer via console
+
+
+PERUBAHAN 7: Acara.js (initDatepicker Function)
+-----------------------------------------------
+Lokasi: d:\data\laragon\www\subdomain\modules\Acara\Acara.js
+Baris: ~215-223
+
+KODE SEBELUM:
+```javascript
+    function initDatepicker() {
+        if ($(".datepicker").length > 0) {
+            $(".datepicker").datepicker({
+                format: 'yyyy-mm-dd',
+                autoclose: true
+            });
+        }
+    }
+```
+
+KODE SESUDAH:
+```javascript
+    function initDatepicker() {
+        if ($(".datepicker").length > 0 && typeof $.fn.datepicker !== 'undefined') {
+            $(".datepicker").datepicker({
+                format: 'yyyy-mm-dd',
+                autoclose: true
+            });
+        } else if (typeof $.fn.datepicker === 'undefined') {
+            console.warn('Bootstrap Datepicker plugin is not loaded. Please include bootstrap-datepicker.js');
+        }
+    }
+```
+
+Penjelasan:
+  - Sama seperti initTimepicker()
+  - Menambahkan plugin availability check
+  - Console warning untuk debugging
+  - Prevent "is not a function" error
+
+
+5. RINGKASAN PERUBAHAN FILE
+--------------------------------------------------------------------------------
+
+File yang Dimodifikasi:
+  1. d:\data\laragon\www\subdomain\lib\server\class.os.php
+     - Ditambahkan method getUserKodeUnit()
+     - Lokasi: Setelah getUserUnit(), sebelum getUserData()
+     - Jumlah baris ditambahkan: 10 baris
+
+  2. d:\data\laragon\www\subdomain\modules\Acara\Acara.php
+     - Diperbaiki query PUBLIC_ruang2List() - filter ke tabel yang benar
+     - Diperbaiki query PUBLIC_gedungList() - tambah ORDER BY
+     - Ditambahkan SQL quotes untuk security
+     - Jumlah baris dimodifikasi: ~30 baris
+
+  3. d:\data\laragon\www\subdomain\modules\Acara\Acara.js
+     - Diperbaiki octal literals di 2 lokasi
+     - Ditambahkan plugin checking di initTimepicker()
+     - Ditambahkan plugin checking di initDatepicker()
+     - Line ~347-348: Save button handler
+     - Line ~431-432: Validasi button handler
+     - Line ~224-241: initTimepicker() dengan plugin check
+     - Line ~215-223: initDatepicker() dengan plugin check
+     - Jumlah baris dimodifikasi: ~20 baris
+
+
+6. TESTING & VERIFIKASI
+--------------------------------------------------------------------------------
+
+Checklist Testing:
+  [✓] Error PHP "Call to undefined method Os::getUserKodeUnit()" teratasi
+  [✓] Error JavaScript "Octal literals are not allowed" teratasi
+  [✓] Error SQL "kolom kode_unit_kerja tidak ditemukan" teratasi
+  [✓] Error JavaScript "timepicker is not a function" teratasi
+  [✓] Tidak ada red underlines di Acara.js
+  [ ] Console browser tidak menampilkan error (perlu test user)
+  [ ] Dropdown Gedung terisi dengan benar (perlu test user)
+  [ ] Dropdown Ruang terisi dengan benar (perlu test user)
+
+Langkah Testing yang Direkomendasikan:
+  1. Refresh browser dan clear cache (Ctrl+F5)
+  2. Buka halaman Acara module
+  3. Cek dropdown filter "Ruang" - harus terisi data
+  4. Klik tombol "Entry Acara"
+  5. Cek dropdown "Gedung" - harus terisi data
+  6. Pilih gedung, cek dropdown "Ruang" otomatis terisi
+  7. Test input tanggal (datepicker harus muncul)
+  8. Test input jam (timepicker harus muncul)
+  9. Test tombol Validasi untuk cek ketersediaan ruangan
+  10. Test tombol Save untuk menyimpan data
+  11. Test tab Input Peserta untuk menambah undangan
+  12. Test export PDF, Excel, dan Print
+  13. Verifikasi pagination berfungsi normal
+  14. Cek browser console - tidak ada error merah
+
+
+7. CATATAN PENTING
+--------------------------------------------------------------------------------
+
+Perbedaan class.os.php vs class.os2.php:
+  - class.os.php: Versi dengan null safety checks lebih baik
+  - class.os2.php: Versi tanpa null safety, memiliki method tambahan:
+    * getUserKodeUnit() - SUDAH DITAMBAHKAN ke class.os.php
+    * getUserGroups() - Belum digunakan di Acara.php
+    * getUserDataApi() - Belum digunakan di Acara.php
+    * doTamu() - Belum digunakan di Acara.php
+
+Rekomendasi:
+  - Gunakan class.os.php sebagai file utama (sudah diperbaiki)
+  - Jika kedepannya butuh method dari class.os2.php, copy dengan 
+    menambahkan null safety seperti pattern di class.os.php
+  - Jangan langsung replace class.os.php dengan class.os2.php karena
+    ada perbedaan dalam error handling
+
+Struktur Database Penting:
+  - Tabel reff_gedung MEMILIKI kolom kode_unit_kerja
+  - Tabel reff_ruang TIDAK MEMILIKI kolom kode_unit_kerja
+  - Filter unit kerja untuk ruang harus melalui JOIN dengan reff_gedung
+  - Relasi: reff_ruang.id_gedung = reff_gedung.id_gedung
+
+Plugin Dependencies:
+  - Bootstrap Timepicker: plugins/timepicker/bootstrap-timepicker.js
+  - Bootstrap Datepicker: plugins/datepicker/bootstrap-datepicker.js
+  - Harus loaded sebelum Acara.js
+  - Jika plugin tidak loaded, akan muncul console warning (bukan error)
+
+
+8. FITUR YANG BERHASIL DIIMPLEMENTASIKAN
+--------------------------------------------------------------------------------
+
+Dari Acara (Dipertahankan):
+  ✓ DataTables dengan server-side processing
+  ✓ Pagination otomatis
+  ✓ Export ke PDF, Excel, Print
+  ✓ Tombol Refresh
+  ✓ Sorting dan searching
+
+Dari Acara2 (Ditambahkan):
+  ✓ Entry Acara dengan wizard modal (2 tab)
+  ✓ Tab 1: Input detail acara (nama, tanggal, jam, ruang, dll)
+  ✓ Tab 2: Input peserta/undangan dengan jsGrid
+  ✓ Filter berdasarkan Ruang (dropdown)
+  ✓ Filter berdasarkan Nama Acara (text input)
+  ✓ Validasi ketersediaan ruangan berdasarkan tanggal & jam
+  ✓ Combo box dinamis (Gedung → Ruang)
+  ✓ Manajemen undangan (tambah, edit, hapus)
+  ✓ Template cetak dengan Mustache.js
+
+
+9. FILE BACKUP
+--------------------------------------------------------------------------------
+
+File Backup yang Tersimpan:
+  - d:\data\laragon\www\subdomain\modules\Acara\Acara_old.js
+    (Backup dari Acara.js versi sebelum penggabungan dengan Acara2)
+
+Cara Rollback (jika diperlukan):
+  1. Copy Acara_old.js → Acara.js
+  2. Hapus method getUserKodeUnit() dari class.os.php
+  3. Hapus perubahan query di Acara.php (PUBLIC_ruang2List dan PUBLIC_gedungList)
+  4. Refresh browser
+
+
+10. TROUBLESHOOTING
+--------------------------------------------------------------------------------
+
+Jika Dropdown Masih Kosong:
+  1. Cek browser console untuk error message
+  2. Cek network tab - lihat response dari service.php
+  3. Pastikan user memiliki kode_unit_kerja di tabel user_has_unit
+  4. Cek data di tabel reff_gedung - pastikan ada data dengan kode_unit_kerja yang match
+  5. Test dengan user yang memiliki data kode_unit_kerja berbeda
+
+Jika Timepicker Tidak Muncul:
+  1. Cek console - seharusnya muncul warning jika plugin tidak loaded
+  2. Pastikan bootstrap-timepicker.js sudah ter-include di template
+  3. Cek urutan loading script - timepicker harus setelah jQuery
+  4. Clear browser cache dan reload
+
+Jika Error "Hasil Query kosong":
+  1. Kemungkinan user tidak punya kode_unit_kerja
+  2. Kemungkinan tidak ada data di reff_gedung untuk unit kerja tersebut
+  3. Check langsung ke database:
+     SELECT * FROM user_has_unit WHERE user_id='[user_id]'
+     SELECT * FROM reff_gedung WHERE kode_unit_kerja='[kode_unit]'
+
+
+11. CHANGELOG VERSI
+--------------------------------------------------------------------------------
+
+Versi 2.2 (9 Februari 2026 - Update 3):
+  - Fixed: Plugin bootstrap-timepicker.min.js tidak di-include di dashboard.html
+  - Fixed: Query filter penerima tidak ada quote (SQL error potential)
+  - Fixed: Filter kode_unit_kerja terlalu ketat - dibuat optional
+  - Added: bootstrap-timepicker.min.js di dashboard.html setelah bootstrap-datepicker
+  - Changed: Semua filter kode_unit_kerja sekarang cek NULL dan empty string
+  - Changed: Filter penerima menggunakan quote: 'AND a.penerima='$kode_unit_kerja''
+  - Improved: Dropdown gedung & ruang sekarang tampil bahkan jika user tidak punya unit kerja
+  - Improved: Query lebih aman dengan SQL injection prevention
+
+Versi 2.1 (9 Februari 2026 - Update 2):
+  - Fixed: SQL Error di PUBLIC_ruang2List() - filter kode_unit_kerja
+  - Fixed: SQL Error di PUBLIC_gedungList() - menambahkan SQL quotes
+  - Fixed: JavaScript Error "timepicker is not a function"
+  - Fixed: JavaScript Error "datepicker is not a function"
+  - Added: Plugin availability checking di init functions
+  - Added: Console warning untuk debugging plugin issues
+  - Added: ORDER BY di query untuk better UX
+  - Improved: SQL security dengan quoted values
+
+Versi 2.0 (9 Februari 2026):
+  - Fixed: PHP Error "getUserKodeUnit() tidak ditemukan"
+  - Fixed: JavaScript Octal Literals Error
+  - Added: Method getUserKodeUnit() ke class.os.php
+  - Changed: Octal numbers (01, 00) ke integer (1, 0)
+
+Versi 1.0 (8 Februari 2026):
+  - Merged: Fitur Acara2 ke Acara dengan DataTables
+  - Added: Wizard modal dengan 2 tabs
+  - Added: Filter by Ruang dan Nama Acara
+  - Added: Validasi ketersediaan ruangan
+  - Added: Manajemen undangan dengan jsGrid
+
+
+================================================================================
+END OF DOCUMENTATION
+================================================================================

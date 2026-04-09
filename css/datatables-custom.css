@@ -1,0 +1,164 @@
+
+.dt-buttons {
+    margin-bottom: 15px;
+    float: left;
+    margin-right: 15px; 
+}
+
+.dt-buttons .dt-button {
+    background-image: none !important;
+    border: 1px solid transparent !important;
+    border-radius: 4px !important;
+    font-size: 13px !important;
+    margin-right: 5px !important; 
+    padding: 6px 16px !important; 
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+    transition: all 0.2s ease-in-out;
+    font-family: "Open Sans", Arial, Helvetica, sans-serif;
+    font-weight: 525 !important;
+}
+
+.dt-buttons .dt-button:hover:not(.disabled) {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15) !important;
+    transform: translateY(-1px);
+}
+
+
+/* Excel */
+.dt-buttons .buttons-excel {
+    background-color: #1D6F42 !important; 
+    border-color: #1D6F42 !important;
+    color: #ffffff !important;
+}
+.dt-buttons .buttons-excel:hover:not(.disabled) {
+    background-color: #155b34 !important;
+    border-color: #155b34 !important;
+}
+.dt-buttons .buttons-excel::before {
+    content: "\f1c3"; 
+    font-family: FontAwesome;
+    margin-right: 8px;
+    color: #ffffff !important; 
+}
+
+/* PDF  */
+.dt-buttons .buttons-pdf {
+    background-color: #D32F2F !important; 
+    border-color: #D32F2F !important;
+    color: #ffffff !important;
+}
+.dt-buttons .buttons-pdf:hover:not(.disabled) {
+    background-color: #b71c1c !important;
+    border-color: #b71c1c !important;
+}
+.dt-buttons .buttons-pdf::before {
+    content: "\f1c1"; 
+    font-family: FontAwesome;
+    margin-right: 8px;
+    color: #ffffff !important;
+}
+
+/* Copy */
+.dt-buttons .buttons-copy {
+    background-color: #3b97d3 !important; 
+    border-color: #3b97d3 !important;
+    color: #ffffff !important;
+}
+.dt-buttons .buttons-copy:hover:not(.disabled) {
+    background-color: #3276b1 !important;
+    border-color: #3276b1 !important;
+}
+.dt-buttons .buttons-copy::before {
+    content: "\f0c5"; 
+    font-family: FontAwesome;
+    margin-right: 8px;
+    color: #ffffff !important;
+}
+
+/* Print */
+.dt-buttons .buttons-print {
+    background-color: #55606e !important;
+    border-color: #55606e !important;
+    color: #ffffff !important;
+}
+.dt-buttons .buttons-print:hover:not(.disabled) {
+    background-color: #3f4752 !important;
+    border-color: #3f4752 !important;
+}
+.dt-buttons .buttons-print::before {
+    content: "\f02f"; 
+    font-family: FontAwesome;
+    margin-right: 8px;
+    color: #ffffff !important;
+}
+
+/* Page Length (Show Rows)  */
+.dt-buttons .buttons-page-length {
+    background-color: #ffffff !important;
+    border: 1px solid #ccc !important;
+    color: #333 !important;
+}
+.dt-buttons .buttons-page-length:hover:not(.disabled) {
+    background-color: #f7f7f7 !important;
+    border-color: #bbb !important;
+    color: #000 !important;
+}
+.dt-buttons .buttons-page-length::before {
+    content: "\f0ca"; /* fa-list-ul */
+    font-family: FontAwesome;
+    margin-right: 8px;
+    color: #555 !important;
+}
+
+.dt-buttons .buttons-colvis {
+    background-color: #999 !important;
+    border-color: #999 !important;
+    color: #fff !important;
+}
+.dt-buttons .buttons-colvis::before {
+    content: "\f06e"; 
+    font-family: FontAwesome;
+    margin-right: 8px;
+    color: #fff !important;
+}
+
+/* Styles  dropdown menu  */
+div.dt-button-collection {
+    width: 160px;
+    border: 1px solid rgba(0,0,0,0.15);
+    border-radius: 4px;
+    box-shadow: 0 6px 12px rgba(0,0,0,.175);
+    padding: 5px 0;
+    margin-top: 3px !important;
+    background-color: #fff;
+    z-index: 9999 !important;
+    position: absolute !important;
+}
+
+div.dt-button-collection .dt-button {
+    background: none !important;
+    background-color: #fff !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 0 !important;
+    padding: 8px 16px !important;
+    color: #333 !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+}
+
+div.dt-button-collection .dt-button:hover {
+    background-color: #f5f5f5 !important;
+    color: #262626 !important;
+    transform: none !important; 
+    cursor: pointer !important;
+}
+
+div.dt-button-collection .dt-button.active {
+    background-color: #e8e8e8 !important;
+    box-shadow: inset 0 3px 5px rgba(0,0,0,0.125) !important;
+    font-weight: 525 !important;
+}

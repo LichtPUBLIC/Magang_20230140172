@@ -1,0 +1,118 @@
+<style type="text/css">
+
+    @media print {
+        @page {
+            size: portrait;
+            margin: 10px;
+        }
+
+        html, body, table {
+            width: 210mm;
+            height: 297mm;
+        }
+
+        /* ... the rest of the rules ... */
+    }
+
+    table {
+        /*font-family: "Helvetica Neue", Helvetica, sans-serif;*/
+        border-collapse: collapse;
+    }
+
+    /*thead th {
+        background: SteelBlue;
+        color: white;
+        text-align: center;
+    }*/
+
+    thead td {
+        /*background-color: #FFEB3B;*/
+        text-align: center;
+
+    }
+
+    th,
+    td {
+        border: 1px solid #CCC;
+        padding: 5px;
+        /*font-family: monospace;*/
+        font-size: 12px;
+    }
+
+    /*todo tes*/
+    .no {
+        width: 50px;
+    }
+
+    .tahun {
+        width: 150px;
+    }
+
+    /*tbody tr:nth-child(even) {
+        background: WhiteSmoke;
+    }*/
+
+    .pilar {
+        padding-left: 5px;
+        font-weight: bold;
+    }
+
+    .tujuan {
+        padding-left: 10px;
+        font-weight: bold;
+    }
+
+    .target {
+        padding-left: 15px;
+        font-weight: bold;
+    }
+
+    .indikator {
+        padding-left: 20px;
+        /*font-weight: bold;*/
+    }
+
+    .item {
+        padding-left: 30px;
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    tfoot tr th:last-child {
+        /*font-family: monospace;*/
+    }
+
+    td .batas-bawah-row-skpd {
+        border-bottom: 3px solid #99ADB5;
+
+    }
+
+
+</style>
+
+
+<div class="">
+    <div class="header box box-primary">
+        <h4 class="title" id="myModalLabel">{{judul}}</h4>
+    </div>
+    <div class="box-body">
+        <table>
+            <thead>
+            <tr>
+                <th>id</th><th>nama</th><th>url</th><th>urldev</th><th>id_server</th><th>pemilik</th><th>pengembang</th><th>tahun</th><th>keterangan</th><th>is_spasial</th><th>useAPI</th><th>sdm</th><th>layanan</th><th>produk</th><th>jenis</th><th>platform</th><th>tgl_launching</th><th>created_date</th><th>update_date</th><th>user_input</th><th>user_update</th>
+            </tr>
+            </thead>
+            <tbody>
+            {{#value}}
+            <tr>
+                <td>{{id}}</td><td>{{nama}}</td><td>{{url}}</td><td>{{urldev}}</td><td>{{id_server}}</td><td>{{pemilik}}</td><td>{{pengembang}}</td><td>{{tahun}}</td><td>{{keterangan}}</td><td>{{is_spasial}}</td><td>{{useAPI}}</td><td>{{sdm}}</td><td>{{layanan}}</td><td>{{produk}}</td><td>{{jenis}}</td><td>{{platform}}</td><td>{{tgl_launching}}</td><td>{{created_date}}</td><td>{{update_date}}</td><td>{{user_input}}</td><td>{{user_update}}</td>
+            </tr>
+            {{/value}}
+            </tbody>
+            <tfoot>
+            </tfoot>
+        </table>
+    </div>
+</div>

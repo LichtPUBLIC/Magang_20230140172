@@ -1,0 +1,28 @@
+# Composer dependencies
+/vendor/
+
+# Database Dumps
+*.sql
+*.sqlite
+
+# Fossil SCM
+_FOSSIL_
+*.fossil
+
+# Backups and temporary files
+/backup_mpdf_old/
+*backup*
+*.bak
+*.tmp
+
+# IDE / Code Editor
+.vscode/
+.idea/
+*.swp
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Node (jika nantinya ada)
+/node_modules/
